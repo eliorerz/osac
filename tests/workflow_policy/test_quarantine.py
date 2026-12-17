@@ -425,10 +425,11 @@ def test_a_merge_source_that_merges_another_and_is_reused_with_overrides_is_acce
     text = (
         "version: 1\nbase: &a {suite: e2e, ticket: OSAC-1, owner: x, since: 2026-12-01}\n"
         "middle: &b {<<: *a, owner: y}\ntests:\n  - {<<: *b, test: p}\n  - {<<: *b, owner: z, test: q}\n"
-        "  - {<<: [*a, *b], test: r}\n"
+        # Sources of a sequence that do not share a key: which of two conflicting sources wins depends on the PyYAML version.
+        "  - {<<: [*a, {reason: ra}], test: r}\n  - {<<: [*b, {reason: rb}], test: s}\n"
     )
     entries = gate.parse_entries(gate._load_yaml(text))
-    assert [(e.test, e.owner) for e in entries] == [("p", "y"), ("q", "z"), ("r", "x")]
+    assert [(e.test, e.owner) for e in entries] == [("p", "y"), ("q", "z"), ("r", "x"), ("s", "y")]
 
 
 def test_a_repeated_explicit_key_next_to_a_merge_key_is_still_refused() -> None:
